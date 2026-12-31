@@ -4,7 +4,8 @@ import usePageTitle from '../hooks/usePageTitle';
 export default function NotFound() {
   usePageTitle(
     'Page Not Found',
-    "The page you're looking for doesn't exist. Return home or get in touch with Xhoja Music Agency."
+    "The page you're looking for doesn't exist. Return home or get in touch with Xhoja Music Agency.",
+    true
   );
 
   return (

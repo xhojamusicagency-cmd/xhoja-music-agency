@@ -8,9 +8,11 @@ const DEFAULT_DESCRIPTION =
  * Sets the document title and meta description for a page.
  * - `pageTitle` becomes `{pageTitle} | Xhoja Music Agency`
  * - `description` overrides the default meta description for SEO
+ * - `noIndex` (e.g. the 404 page) adds a noindex robots tag and skips the
+ *   canonical tag, since a non-existent page shouldn't claim to be canonical.
  * Also updates Open Graph + Twitter description tags so the page renders well when shared.
  */
-export default function usePageTitle(pageTitle?: string, description?: string) {
+export default function usePageTitle(pageTitle?: string, description?: string, noIndex?: boolean) {
   useEffect(() => {
     // Title
     document.title = pageTitle
@@ -49,13 +51,31 @@ export default function usePageTitle(pageTitle?: string, description?: string) {
       el.setAttribute('content', fullTitle);
     });
 
-    // Canonical URL — helps Google de-dupe
-    let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-    if (!canonical) {
-      canonical = document.createElement('link');
-      canonical.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonical);
+    // Robots directive — noindex pages that shouldn't be crawled (e.g. 404)
+    let robots = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+    if (noIndex) {
+      if (!robots) {
+        robots = document.createElement('meta');
+        robots.setAttribute('name', 'robots');
+        document.head.appendChild(robots);
+      }
+      robots.setAttribute('content', 'noindex, nofollow');
+    } else if (robots) {
+      robots.remove();
     }
-    canonical.setAttribute('href', `https://www.xhojamusicagency.com${window.location.pathname}`);
-  }, [pageTitle, description]);
+
+    // Canonical URL — helps Google de-dupe. Skipped on noindex pages, since a
+    // page that doesn't exist shouldn't assert itself as the canonical URL.
+    let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (noIndex) {
+      canonical?.remove();
+    } else {
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonical);
+      }
+      canonical.setAttribute('href', `https://www.xhojamusicagency.com${window.location.pathname}`);
+    }
+  }, [pageTitle, description, noIndex]);
 }
